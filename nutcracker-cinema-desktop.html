@@ -491,12 +491,6 @@ section{scroll-margin-top:60px}
       if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
     });
   });
-  document.querySelectorAll('a[href*="nutcracker-storybook"]').forEach(function(a){
-    a.addEventListener('click',function(e){
-      e.preventDefault();
-      try{window.parent.location.href=window.parent.location.pathname+'?view=storybook';}catch(err){}
-    });
-  });
   var t=document.getElementById('chatToggle');
   var sidebarHidden=false;
   t.onclick=function(){
@@ -511,9 +505,9 @@ section{scroll-margin-top:60px}
         if(main){main.style.setProperty('margin-left','0','important');main.style.setProperty('transition','margin-left 0.3s ease','important');}
         sidebarHidden=true;
       }else{
-        sidebar.style.removeProperty('transform');
-        sidebar.style.removeProperty('transition');
-        if(main){main.style.removeProperty('margin-left');main.style.removeProperty('transition');}
+        sidebar.style.setProperty('transform','none','important');
+        sidebar.style.setProperty('transition','transform 0.3s ease','important');
+        if(main){main.style.setProperty('margin-left','','important');main.style.setProperty('transition','margin-left 0.3s ease','important');}
         sidebarHidden=false;
       }
     }catch(e){}
