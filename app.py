@@ -117,46 +117,59 @@ def get_cinema_html():
     mobile = st.session_state.get("is_mobile", False)
     html_file = "nutcracker-cinema-mobile.html" if mobile else "nutcracker-cinema-desktop.html"
     content = (HTML_DIR / html_file).read_text(encoding="utf-8")
-    content = content.replace('href="nutcracker-storybook.html"', 'href="#story"')
-    content = content.replace('href="nutcracker-storybook.html#m"', 'href="#story"')
+    content = content.replace('href="nutcracker-storybook.html"', 'href="#" onclick="window.parent.location.href=window.parent.location.pathname+\'?view=storybook\';return false;"')
+    content = content.replace('href="nutcracker-storybook.html#m"', 'href="#" onclick="window.parent.location.href=window.parent.location.pathname+\'?view=storybook\';return false;"')
     return content
 
 
-with st.sidebar:
-    device_label = "📱 Switch to Desktop" if st.session_state.is_mobile else "💻 Switch to Mobile"
-    if st.button(device_label, key="device_toggle", help="Toggle between desktop and mobile layout"):
-        st.session_state.is_mobile = not st.session_state.is_mobile
-        st.rerun()
+def get_storybook_html():
+    """Read the storybook HTML file content."""
+    content = (HTML_DIR / "nutcracker-storybook.html").read_text(encoding="utf-8")
+    return content
 
-    st.markdown("### 🎭 RBO Cinema Guide")
-    st.caption("AI assistant for cinema screenings")
 
-    chat_box = st.container(height=420, border=False)
-    with chat_box:
-        with st.chat_message("assistant", avatar=BOT_AVATAR):
-            st.markdown(WELCOME)
-        for message in st.session_state.history:
-            avatar = USER_AVATAR if message["role"] == "user" else BOT_AVATAR
-            with st.chat_message(message["role"], avatar=avatar):
-                st.markdown(message["content"])
+query_params = st.experimental_get_query_params()
+current_view = query_params.get("view", ["cinema"])[0]
 
-    prompt = st.chat_input(
-        "Ask about a production or screening" if api_key else "Chat unavailable (no API key)",
-        disabled=not api_key,
-    )
-    if prompt:
-        st.session_state.history.append({"role": "user", "content": prompt})
-        chat_storage.save_messages(st.session_state.current_session_id, st.session_state.history)
-        with st.spinner("Checking the guide…"):
-            reply, trace = service.run_chat(st.session_state.history, api_key)
-        st.session_state.history.append({"role": "assistant", "content": reply})
-        chat_storage.save_messages(st.session_state.current_session_id, st.session_state.history)
-        st.rerun()
+if current_view == "storybook":
+    storybook_html = get_storybook_html()
+    html(storybook_html, height=1400, scrolling=True)
+else:
+    with st.sidebar:
+        device_label = "📱 Switch to Desktop" if st.session_state.is_mobile else "💻 Switch to Mobile"
+        if st.button(device_label, key="device_toggle", help="Toggle between desktop and mobile layout"):
+            st.session_state.is_mobile = not st.session_state.is_mobile
+            st.rerun()
 
-    if st.button("🔄 New Chat Session"):
-        st.session_state.current_session_id = chat_storage.create_session()
-        st.session_state.history = []
-        st.rerun()
+        st.markdown("### 🎭 RBO Cinema Guide")
+        st.caption("AI assistant for cinema screenings")
 
-cinema_html = get_cinema_html()
-html(cinema_html, height=1400, scrolling=True)
+        chat_box = st.container(height=420, border=False)
+        with chat_box:
+            with st.chat_message("assistant", avatar=BOT_AVATAR):
+                st.markdown(WELCOME)
+            for message in st.session_state.history:
+                avatar = USER_AVATAR if message["role"] == "user" else BOT_AVATAR
+                with st.chat_message(message["role"], avatar=avatar):
+                    st.markdown(message["content"])
+
+        prompt = st.chat_input(
+            "Ask about a production or screening" if api_key else "Chat unavailable (no API key)",
+            disabled=not api_key,
+        )
+        if prompt:
+            st.session_state.history.append({"role": "user", "content": prompt})
+            chat_storage.save_messages(st.session_state.current_session_id, st.session_state.history)
+            with st.spinner("Checking the guide…"):
+                reply, trace = service.run_chat(st.session_state.history, api_key)
+            st.session_state.history.append({"role": "assistant", "content": reply})
+            chat_storage.save_messages(st.session_state.current_session_id, st.session_state.history)
+            st.rerun()
+
+        if st.button("🔄 New Chat Session"):
+            st.session_state.current_session_id = chat_storage.create_session()
+            st.session_state.history = []
+            st.rerun()
+
+    cinema_html = get_cinema_html()
+    html(cinema_html, height=1400, scrolling=True)

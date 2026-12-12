@@ -490,27 +490,26 @@ section{scroll-margin-top:60px}
       if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
     });
   });
-  document.querySelectorAll('a[href*="nutcracker-storybook"]').forEach(function(a){
-    a.addEventListener('click',function(e){
-      e.preventDefault();
-      var el=document.getElementById('story');
-      if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
-    });
-  });
   var t=document.getElementById('chatToggle');
+  var sidebarHidden=false;
   t.onclick=function(){
     try{
       var doc=window.parent.document;
-      var collapseBtn=doc.querySelector('[data-testid="stSidebarCollapseButton"]');
-      var expandBtn=doc.querySelector('[data-testid="collapsedControl"]');
-      if(collapseBtn){collapseBtn.click();}
-      else if(expandBtn){expandBtn.click();}
-    }catch(e){
-      try{
-        var s=window.parent.document.querySelector('[data-testid="stSidebar"]');
-        if(s){s.style.display=s.style.display==='none'?'':'none';}
-      }catch(e2){}
-    }
+      var sidebar=doc.querySelector('[data-testid="stSidebar"]');
+      var main=doc.querySelector('[data-testid="stMainBlockContainer"]')||doc.querySelector('.block-container');
+      if(!sidebar)return;
+      if(!sidebarHidden){
+        sidebar.style.setProperty('transform','translateX(-100%)','important');
+        sidebar.style.setProperty('transition','transform 0.3s ease','important');
+        if(main){main.style.setProperty('margin-left','0','important');main.style.setProperty('transition','margin-left 0.3s ease','important');}
+        sidebarHidden=true;
+      }else{
+        sidebar.style.removeProperty('transform');
+        sidebar.style.removeProperty('transition');
+        if(main){main.style.removeProperty('margin-left');main.style.removeProperty('transition');}
+        sidebarHidden=false;
+      }
+    }catch(e){}
   };
 })();
 </script>
