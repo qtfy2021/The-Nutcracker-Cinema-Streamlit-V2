@@ -151,6 +151,28 @@ dialog{width:calc(100vw - 24px);max-height:90svh;padding:24px 20px}
 </style>
 </head>
 <body>
+<button id="music" aria-pressed="false" style="display:none"></button><button id="motion" aria-pressed="true" style="display:none"></button>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      var id=this.getAttribute('href').slice(1);
+      if(!id)return;
+      e.preventDefault();
+      var el=document.getElementById(id);
+      if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  });
+});
+</script>
+<script>
+addEventListener('message',function(e){
+  if(!e.data||!e.data.action)return;
+  if(e.data.action==='replay'){try{show()}catch(err){}}
+  if(e.data.action==='music'){try{document.getElementById('music')?document.getElementById('music').click():null}catch(err){}}
+  if(e.data.action==='motion'){try{document.getElementById('motion')?document.getElementById('motion').click():null}catch(err){}}
+});
+</script>
 
 <div id="nojs" style="background:#fff3c4;color:#000;padding:12px 16px;text-align:center;font:14px/1.5 sans-serif">This preview cannot run the page, so the opening, animations and booking will not work. Open the file in a computer browser such as Chrome.</div><script>document.getElementById('nojs').remove()</script>
 <div class="proto">Student campaign concept, not an official Royal Ballet and Opera site. Cinemas, times and prices are samples. No tickets are sold.</div>
@@ -522,27 +544,6 @@ if(D&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  else listen();
 }
 })();
-</script>
-<script>
-document.addEventListener('DOMContentLoaded',function(){
-  document.querySelectorAll('a[href^="#"]').forEach(function(a){
-    a.addEventListener('click',function(e){
-      var id=this.getAttribute('href').slice(1);
-      if(!id)return;
-      e.preventDefault();
-      var el=document.getElementById(id);
-      if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
-    });
-  });
-});
-</script>
-<script>
-addEventListener('message',function(e){
-  if(!e.data||!e.data.action)return;
-  if(e.data.action==='replay'){try{show()}catch(err){}}
-  if(e.data.action==='music'){try{document.getElementById('music')?document.getElementById('music').click():null}catch(err){}}
-  if(e.data.action==='motion'){try{document.getElementById('motion')?document.getElementById('motion').click():null}catch(err){}}
-});
 </script>
 </body>
 </html>
