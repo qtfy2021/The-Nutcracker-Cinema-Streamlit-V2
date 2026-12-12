@@ -477,14 +477,42 @@ if(location.hash!=='#find')show();
 #chatToggle:hover{background:#c8102e}
 #chatToggle i{width:30px;height:30px;border-radius:50%;background:#c8102e;display:grid;place-items:center;font:normal 700 12px/1 Arial}
 #chatToggle:hover i{background:#000}
+section{scroll-margin-top:60px}
 </style>
 <button id="chatToggle" type="button"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i>Ask the Guide</button>
-<script>(function(){var t=document.getElementById('chatToggle'),open=true;
-t.onclick=function(){
-  try{
-    var s=window.parent.document.querySelector('[data-testid="stSidebar"]');
-    if(s){if(open){s.style.transform='translateX(-100%)';s.style.transition='transform .3s ease';t.innerHTML='<i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i>Ask the Guide';open=false}
-    else{s.style.transform='';t.innerHTML='<i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i>×';open=true}}
-  }catch(e){}}})();</script>
+<script>
+(function(){
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      var id=this.getAttribute('href').slice(1);
+      var el=document.getElementById(id);
+      if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  });
+  document.querySelectorAll('a[href*="nutcracker-storybook"]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      var el=document.getElementById('story');
+      if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  });
+  var t=document.getElementById('chatToggle');
+  t.onclick=function(){
+    try{
+      var doc=window.parent.document;
+      var collapseBtn=doc.querySelector('[data-testid="stSidebarCollapseButton"]');
+      var expandBtn=doc.querySelector('[data-testid="collapsedControl"]');
+      if(collapseBtn){collapseBtn.click();}
+      else if(expandBtn){expandBtn.click();}
+    }catch(e){
+      try{
+        var s=window.parent.document.querySelector('[data-testid="stSidebar"]');
+        if(s){s.style.display=s.style.display==='none'?'':'none';}
+      }catch(e2){}
+    }
+  };
+})();
+</script>
 </body>
 </html>
