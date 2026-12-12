@@ -6,6 +6,8 @@ Architecture (following Final2's proven approach):
      via window.parent.document (same-origin srcdoc iframe).
   3. Storybook links replaced with href="#" data-storybook="1" —
      storybook content embedded in hidden textarea, shown via JS overlay.
+  4. CSS injected via st.markdown (including .stApp iframe position:fixed)
+     to hide Streamlit chrome and fullscreen the iframe.
 """
 import base64
 import json
@@ -48,6 +50,7 @@ USER_B64 = base64.b64encode((ASSETS / "user.png").read_bytes()).decode()
 
 MOBILE_CSS = r"""
 #intro{z-index:50}
+.ctrl{bottom:64px !important}
 @media (max-width:768px){
   html{scroll-padding-top:56px}
   body{-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom);min-width:0 !important}
@@ -65,8 +68,11 @@ MOBILE_CSS = r"""
   .hero h1{font-size:clamp(38px,12vw,56px);white-space:nowrap}.hero h1 br{display:none}
   .hero .slogan{font-size:17px;line-height:1.45;margin:10px 0 16px}.hero .sub{display:none}
   .actions{align-items:stretch;gap:8px}.actions .btn{padding:12px}
-  .ctrl{right:10px;bottom:10px;left:10px;gap:4px;justify-content:center;flex-wrap:nowrap}
-  .ctrl button{padding:6px 8px;font-size:10px;background:rgba(0,0,0,.8);border-color:rgba(255,255,255,.5)}
+  .ctrl{position:fixed;right:10px;bottom:10px;top:auto !important;gap:4px;z-index:5;flex-wrap:wrap;max-width:calc(100vw - 20px);justify-content:flex-end}
+  .ctrl button{padding:6px 8px;font-size:10px;background:rgba(0,0,0,.7);border-color:rgba(255,255,255,.5)}
+  #askGuideBtn{padding:6px 8px !important;font-size:10px !important;border-radius:999px !important;background:rgba(0,0,0,.7) !important;border:1px solid rgba(255,255,255,.5) !important;box-shadow:none !important}
+  #askGuideBtn i{width:18px !important;height:18px !important}
+  #toTopBtn{padding:6px 8px !important;font-size:10px !important;background:rgba(0,0,0,.7) !important;border:1px solid rgba(255,255,255,.5) !important}
   .facts .wrap{grid-template-columns:1fr 1fr;gap:12px;font-size:15px;padding-top:18px;padding-bottom:18px}
   .tabs{gap:24px}
   .search{grid-template-columns:1fr;gap:12px}.search .btn{height:52px}
@@ -90,7 +96,6 @@ MOBILE_CSS = r"""
     transform:translateY(100%);transition:transform .3s;visibility:hidden}
   .bookbar.show{transform:none;visibility:visible}.bookbar .btn{display:block;text-align:center;padding:13px}
   .split figure img{object-position:48% 50%}
-  #chatPanel{width:100vw}
 }
 """
 
@@ -223,14 +228,6 @@ CHAT_SECTION = f"""
   const chatInput=document.getElementById('chatInput');
   const sendBtn=document.getElementById('chatSendBtn');
 
-  // Inject CSS into parent page to hide Streamlit chrome (bleach filters <style> in st.markdown)
-  try{{
-    var pdoc=window.parent.document;
-    var st=pdoc.createElement('style');
-    st.textContent='.stApp{{padding-top:0 !important;background:#000 !important}}.stApp > header,.stApp > footer,#MainMenu,[data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"],[data-testid="stSidebar"],[data-testid="collapsedControl"]{{display:none !important}}form[data-testid="stForm"]{{position:fixed !important;bottom:-9999px !important;left:-9999px !important;width:1px !important;height:1px !important;opacity:0 !important;overflow:hidden !important}}[data-testid="stSkeleton"]{{display:none !important}}.stSpinner{{display:none !important}}';
-    pdoc.head.appendChild(st);
-  }}catch(e){{}}
-
   var ctrl=document.querySelector('.ctrl');
   if(ctrl){{
     var toTopBtn=document.getElementById('toTopBtn');
@@ -349,50 +346,48 @@ CHAT_SECTION = f"""
 
 NAV_FIX_JS = """
 <script>
-document.addEventListener('DOMContentLoaded',function(){
+(function(){
   document.querySelectorAll('a[href^="#"]').forEach(function(a){
     a.addEventListener('click',function(e){
-      var id=this.getAttribute('href').slice(1);
-      if(!id)return;
-      e.preventDefault();
+      var id=a.getAttribute('href').slice(1);
       var el=document.getElementById(id);
-      if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+      if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'});}
     });
   });
   document.querySelectorAll('a[data-storybook]').forEach(function(a){
     a.addEventListener('click',function(e){
       e.preventDefault();
+      var ta=document.getElementById('storybook-content');
+      if(!ta) return;
+      var content=ta.value;
       var overlay=document.createElement('div');
       overlay.id='storybook-overlay';
-      overlay.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;color:#fff;font-family:Inter,Arial,sans-serif;';
-      var msg=document.createElement('div');
-      msg.innerHTML='<p style="font-size:24px;margin-bottom:20px;">Storybook is loading...</p>';
-      overlay.appendChild(msg);
+      overlay.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#000;';
+      var frame=document.createElement('iframe');
+      frame.style.cssText='width:100%;height:100%;border:none;';
+      frame.srcdoc=content;
+      overlay.appendChild(frame);
       var backBtn=document.createElement('button');
       backBtn.innerHTML='&larr; Back to Guide';
-      backBtn.style.cssText='background:#c8102e;color:#fff;border:none;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;border-radius:6px;font-family:Inter,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);';
+      backBtn.style.cssText='position:fixed;top:12px;left:12px;z-index:100000;background:#c8102e;color:#fff;border:none;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;border-radius:6px;font-family:Inter,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);';
       backBtn.onclick=function(){
         overlay.remove();
       };
       overlay.appendChild(backBtn);
       document.body.appendChild(overlay);
-      try{
-        var a2=document.createElement('a');
-        a2.href='?view=storybook';
-        a2.target='_parent';
-        a2.style.display='none';
-        document.body.appendChild(a2);
-        a2.click();
-      }catch(err){}
     });
   });
-});
+})();
 </script>
 """
 
 modified = desktop_html
 
 modified = modified.replace("</style>", CTRL_CSS + MOBILE_CSS + "\n</style>", 1)
+
+modified = re.sub(r'<style>\s*#aiFab\b[\s\S]*?</style>', '', modified)
+modified = re.sub(r'<button id="aiFab"[\s\S]*?</aside>', '', modified)
+modified = re.sub(r"<script>\(function\(\)\{var f=document\.getElementById\('aiFab'[\s\S]*?</script>", '', modified)
 
 OLD_BODY_START = '<button id="music" aria-pressed="false" style="display:none"></button><button id="motion" aria-pressed="true" style="display:none"></button>\n<script>\ndocument.addEventListener(\'DOMContentLoaded\',function(){\n  document.querySelectorAll(\'a[href^="#"]\').forEach(function(a){\n    a.addEventListener(\'click\',function(e){\n      var id=this.getAttribute(\'href\').slice(1);\n      if(!id)return;\n      e.preventDefault();\n      var el=document.getElementById(id);\n      if(el)el.scrollIntoView({behavior:\'smooth\',block:\'start\'});\n    });\n  });\n  document.querySelectorAll(\'a[data-storybook]\').forEach(function(a){\n    a.addEventListener(\'click\',function(e){\n      e.preventDefault();\n      try{window.parent.postMessage({action:\'storybook\'},\'*\');}catch(err){}\n    });\n  });\n});\n</script>\n<script>\naddEventListener(\'message\',function(e){\n  if(!e.data||!e.data.action)return;\n  if(e.data.action===\'replay\'){try{show()}catch(err){}}\n  if(e.data.action===\'music\'){try{document.getElementById(\'music\')?document.getElementById(\'music\').click():null}catch(err){}}\n  if(e.data.action===\'motion\'){try{document.getElementById(\'motion\')?document.getElementById(\'motion\').click():null}catch(err){}}\n});\n</script>'
 
@@ -409,29 +404,14 @@ modified = modified.replace(
     'href="#" data-storybook="1"'
 )
 
-modified = modified.replace("</body>", CHAT_SECTION + "\n</body>", 1)
+storybook_raw = STORYBOOK_SRC.read_text(encoding="utf-8")
+storybook_escaped = storybook_raw.replace("</textarea>", "&lt;/textarea&gt;")
+STORYBOOK_TEMPLATE = f'<textarea id="storybook-content" style="display:none">{storybook_escaped}</textarea>'
+
+modified = modified.replace("</body>", CHAT_SECTION + STORYBOOK_TEMPLATE + "\n</body>", 1)
 APP_PAGE.write_text(modified, encoding="utf-8")
 
-HIDE_CSS = 'form[data-testid="stForm"]{position:fixed!important;bottom:-9999px!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important}.stApp>header,.stApp>footer,#MainMenu,[data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"],[data-testid="stSidebar"],[data-testid="collapsedControl"]{display:none!important}.stApp{padding-top:0!important;background:#000!important}[data-testid="stSkeleton"]{display:none!important}.stSpinner{display:none!important}'
-
-st.components.v1.html(
-    '<script>try{var p=window.parent.document;var s=p.createElement("style");s.textContent="' + HIDE_CSS + '";p.head.appendChild(s);}catch(e){}</script>',
-    height=1
-)
-
-try:
-    view = st.query_params.get("view", "")
-except Exception:
-    view = ""
-
-if view == "storybook":
-    storybook_html = STORYBOOK_SRC.read_text(encoding="utf-8")
-    back_link = '<a href="/" target="_parent" style="position:fixed;top:12px;left:12px;z-index:100000;background:#c8102e;color:#fff;border:none;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;border-radius:6px;font-family:Inter,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);text-decoration:none;">&larr; Back to Guide</a>'
-    storybook_html = storybook_html.replace("</body>", back_link + "\n</body>", 1)
-    STORYBOOK_SRC.with_name("_storybook_page.html").write_text(storybook_html, encoding="utf-8")
-    st.iframe(STORYBOOK_SRC.with_name("_storybook_page.html"), height="stretch")
-else:
-    st.iframe(APP_PAGE, height="stretch")
+st.iframe(APP_PAGE, height="stretch")
 
 with st.form("chat_form", clear_on_submit=True):
     st.text_input("chat_msg_input", key="chat_msg_input")
@@ -442,6 +422,36 @@ messages_b64 = base64.b64encode(messages_json.encode()).decode()
 st.markdown(f'<div id="chat_reply_data" style="display:none">{messages_b64}</div>',
             unsafe_allow_html=True)
 
+st.markdown("""
+<style>
+.stApp{padding-top:0 !important;background:#000 !important}
+.stApp > header, .stApp > footer, #MainMenu,
+[data-testid="stHeader"], [data-testid="stToolbar"],
+[data-testid="stDecoration"], [data-testid="stSidebar"],
+[data-testid="collapsedControl"] {
+  display: none !important;
+}
+form[data-testid="stForm"] {
+  position: fixed !important;
+  bottom: -9999px !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+}
+.stApp iframe {
+  position: fixed !important;
+  top: 0 !important; left: 0 !important;
+  width: 100% !important;
+  height: 100vh !important;
+  border: none !important;
+  z-index: 1 !important;
+}
+[data-testid="stSkeleton"]{display:none !important}
+.stSpinner{display:none !important}
+</style>
+""", unsafe_allow_html=True)
 
 if submitted:
     user_msg = st.session_state.get("chat_msg_input", "").strip()
