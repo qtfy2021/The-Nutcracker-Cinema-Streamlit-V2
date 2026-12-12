@@ -163,6 +163,12 @@ document.addEventListener('DOMContentLoaded',function(){
       if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
     });
   });
+  document.querySelectorAll('a[data-storybook]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      try{window.parent.location.href='?view=storybook';}catch(err){}
+    });
+  });
 });
 </script>
 <script>

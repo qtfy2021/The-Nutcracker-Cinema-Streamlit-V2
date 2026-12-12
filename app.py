@@ -107,13 +107,13 @@ CSS = """
 [data-testid="stChatInput"] textarea { color: #fff; font: 400 .82rem/1.4 'Inter', sans-serif; }
 [data-testid="stChatInput"] button { background: #c8102e; color: #fff; border-radius: 50%; }
 
-#floatingControls{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;gap:8px;align-items:center}
+#floatingControls{position:fixed;right:18px;bottom:60px;z-index:9999;display:flex;gap:8px;align-items:center}
 #floatingControls button{background:#000;color:#fff;border:1px solid #fff;padding:8px 14px;font:600 13px/1 'Inter',Arial,sans-serif;cursor:pointer;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 #floatingControls button:hover{background:#c8102e}
 #floatingControls #chatToggle{border-radius:999px;padding:8px 16px 8px 8px;display:flex;align-items:center;gap:8px}
 #floatingControls #chatToggle i{width:30px;height:30px;border-radius:50%;background:#c8102e;display:grid;place-items:center}
 #floatingControls #chatToggle:hover i{background:#000}
-@media (max-width:700px){#floatingControls{right:10px;bottom:10px;gap:4px}#floatingControls button{padding:6px 10px;font-size:11px}#floatingControls #chatToggle{padding:6px 12px 6px 6px}#floatingControls #chatToggle i{width:24px;height:24px}}
+@media (max-width:700px){#floatingControls{right:10px;bottom:50px;gap:4px}#floatingControls button{padding:6px 10px;font-size:11px}#floatingControls #chatToggle{padding:6px 12px 6px 6px}#floatingControls #chatToggle i{width:24px;height:24px}}
 </style>
 """
 
@@ -125,8 +125,8 @@ def get_cinema_html():
     mobile = st.session_state.get("is_mobile", False)
     html_file = "nutcracker-cinema-mobile.html" if mobile else "nutcracker-cinema-desktop.html"
     content = (HTML_DIR / html_file).read_text(encoding="utf-8")
-    content = content.replace('href="nutcracker-storybook.html"', 'href="/?view=storybook" target="_parent"')
-    content = content.replace('href="nutcracker-storybook.html#m"', 'href="/?view=storybook" target="_parent"')
+    content = content.replace('href="nutcracker-storybook.html"', 'href="#" data-storybook="1"')
+    content = content.replace('href="nutcracker-storybook.html#m"', 'href="#" data-storybook="1"')
     return content
 
 
