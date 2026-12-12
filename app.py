@@ -107,11 +107,13 @@ CSS = """
 [data-testid="stChatInput"] textarea { color: #fff; font: 400 .82rem/1.4 'Inter', sans-serif; }
 [data-testid="stChatInput"] button { background: #c8102e; color: #fff; border-radius: 50%; }
 
-#chatToggle{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;align-items:center;gap:8px;background:#000;color:#fff;border:1px solid #fff;border-radius:999px;padding:8px 16px 8px 8px;font:600 14px/1 'Inter',Arial,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-#chatToggle:hover{background:#c8102e}
-#chatToggle i{width:30px;height:30px;border-radius:50%;background:#c8102e;display:grid;place-items:center;font:normal 700 12px/1 Arial}
-#chatToggle:hover i{background:#000}
-@media (max-width:700px){#chatToggle{right:14px;bottom:14px;width:52px;height:52px;padding:0;justify-content:center;font-size:0;gap:0}#chatToggle i{width:46px;height:46px;font-size:15px}}
+#floatingControls{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;gap:8px;align-items:center}
+#floatingControls button{background:#000;color:#fff;border:1px solid #fff;padding:8px 14px;font:600 13px/1 'Inter',Arial,sans-serif;cursor:pointer;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#floatingControls button:hover{background:#c8102e}
+#floatingControls #chatToggle{border-radius:999px;padding:8px 16px 8px 8px;display:flex;align-items:center;gap:8px}
+#floatingControls #chatToggle i{width:30px;height:30px;border-radius:50%;background:#c8102e;display:grid;place-items:center}
+#floatingControls #chatToggle:hover i{background:#000}
+@media (max-width:700px){#floatingControls{right:10px;bottom:10px;gap:4px}#floatingControls button{padding:6px 10px;font-size:11px}#floatingControls #chatToggle{padding:6px 12px 6px 6px}#floatingControls #chatToggle i{width:24px;height:24px}}
 </style>
 """
 
@@ -180,7 +182,11 @@ else:
     html(cinema_html, height=1400, scrolling=True)
 
     st.markdown(
-        '<div id="chatToggle" onclick="'
+        '<div id="floatingControls">'
+        '<button onclick="document.querySelectorAll(\'iframe\').forEach(function(f){try{f.contentWindow.postMessage({action:\'replay\'},\'*\')}catch(e){}})">Replay intro</button>'
+        '<button onclick="document.querySelectorAll(\'iframe\').forEach(function(f){try{f.contentWindow.postMessage({action:\'music\'},\'*\')}catch(e){}})">Play music</button>'
+        '<button onclick="document.querySelectorAll(\'iframe\').forEach(function(f){try{f.contentWindow.postMessage({action:\'motion\'},\'*\')}catch(e){}})">Effects on</button>'
+        '<button id="chatToggle" onclick="'
         "var s=document.querySelector('[data-testid=stSidebar]');"
         "var m=document.querySelector('[data-testid=stMainBlockContainer]')||document.querySelector('.block-container');"
         "if(!s)return;"
@@ -193,6 +199,7 @@ else:
         "s.style.setProperty('transition','transform 0.3s ease','important');"
         "if(m){m.style.setProperty('margin-left','0','important');m.style.setProperty('transition','margin-left 0.3s ease','important');}"
         '}">'
-        '<i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i>Ask the Guide</div>',
+        '<i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i>Ask the Guide</button>'
+        '</div>',
         unsafe_allow_html=True,
     )

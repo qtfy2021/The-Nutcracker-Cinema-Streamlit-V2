@@ -83,9 +83,6 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hero .text>*{animation:rise .9s ease-out both}.hero .text>:nth-child(2){animation-delay:.25s}.hero .text>:nth-child(3){animation-delay:.4s}.hero .text>:nth-child(4){animation-delay:.55s}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
-.ctrl{position:fixed;right:24px;bottom:24px;z-index:30;display:flex;gap:8px}
-.ctrl button{background:#000;color:#fff;border:1px solid #fff;padding:11px 18px;font-size:14px}
-.ctrl button[aria-pressed=true]{background:var(--red)}
 @media(prefers-reduced-motion:reduce){.hero .text>*{animation:none}}
 
 .hero img{transform-origin:50% 100%;animation:push 14s ease-in-out infinite alternate}
@@ -328,7 +325,6 @@ Promise.all(['data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgM
 });
 })();
 </script>
-<div class="ctrl"><button id="music" aria-pressed="false">Play music</button><button id="motion" aria-pressed="true">Effects on</button></div>
 <script>
 (()=>{
 const flames=[[746, 6, 0.357], [531, 9, 0.467], [605, 53, 0.565], [538, 68, 0.51], [603, 69, 0.569], [680, 77, 0.545], [465, 77, 0.275], [467, 95, 0.325], [576, 123, 0.565], [501, 118, 0.486], [495, 142, 0.494], [428, 163, 0.267], [777, 160, 0.471], [761, 169, 0.506], [823, 201, 0.373], [690, 225, 0.588], [412, 235, 0.376], [611, 229, 0.616], [395, 234, 0.286], [491, 275, 0.553], [588, 297, 0.627], [419, 324, 0.51], [849, 326, 0.475], [878, 339, 0.396], [750, 391, 0.596], [650, 394, 0.655], [569, 399, 0.643], [366, 456, 0.514], [607, 487, 0.663], [418, 502, 0.576], [672, 549, 0.663], [683, 546, 0.663], [621, 624, 0.663], [766, 675, 0.639], [771, 681, 0.635], [814, 740, 0.596], [427, 767, 0.576], [228, 781, 0.529], [673, 786, 0.561], [506, 851, 0.494]];
@@ -469,7 +465,6 @@ box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
 box.querySelector('.skip').onclick=end;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden)end()});
 addEventListener('resize',()=>{if(!box.hidden)size()});
-const replay=document.createElement('button');replay.textContent='Replay intro';replay.onclick=show;document.querySelector('.ctrl').prepend(replay);
 if(location.hash!=='#find')show();
 })();
 </script>
@@ -484,6 +479,14 @@ document.addEventListener('DOMContentLoaded',function(){
       if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
     });
   });
+});
+</script>
+<script>
+addEventListener('message',function(e){
+  if(!e.data||!e.data.action)return;
+  if(e.data.action==='replay'){try{show()}catch(err){}}
+  if(e.data.action==='music'){try{document.getElementById('music')?document.getElementById('music').click():null}catch(err){}}
+  if(e.data.action==='motion'){try{document.getElementById('motion')?document.getElementById('motion').click():null}catch(err){}}
 });
 </script>
 </body>
