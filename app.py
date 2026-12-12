@@ -7,9 +7,8 @@ Architecture (based on Final2):
      the iframe can manipulate the parent page's hidden Streamlit widgets.
   3. Chat messages are processed by the Python backend (service.py) — no CORS.
   4. Hidden st.form with text_input + submit button handle chat communication.
-  5. Storybook content is stored base64-encoded in the parent page DOM;
-     clicking storybook links reads it via window.parent.document and shows
-     it in a JS overlay — no Streamlit rerun.
+  5. Storybook content is embedded as a hidden textarea inside the iframe;
+     clicking storybook links shows it in a JS overlay — no Streamlit rerun.
 """
 import base64
 import json
@@ -368,14 +367,9 @@ STORYBOOK_OVERLAY_JS = """
   document.querySelectorAll('a[data-storybook]').forEach(function(a){
     a.addEventListener('click',function(e){
       e.preventDefault();
-      var b64='';
-      try{
-        var pdoc=window.parent.document;
-        var sd=pdoc.getElementById('storybook-data');
-        if(sd) b64=sd.textContent;
-      }catch(err){return;}
-      if(!b64) return;
-      var content=atob(b64);
+      var ta=document.getElementById('storybook-content');
+      if(!ta) return;
+      var content=ta.value;
       var overlay=document.createElement('div');
       overlay.id='storybook-overlay';
       overlay.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#000;';
@@ -397,10 +391,14 @@ STORYBOOK_OVERLAY_JS = """
 </script>
 """
 
-modified = modified.replace("</body>", STORYBOOK_OVERLAY_JS + CHAT_SECTION + "\n</body>", 1)
+storybook_raw = STORYBOOK_SRC.read_text(encoding="utf-8")
+storybook_escaped = storybook_raw.replace("</textarea>", "&lt;/textarea&gt;")
+STORYBOOK_TEMPLATE = f'<textarea id="storybook-content" style="display:none">{storybook_escaped}</textarea>'
+
+modified = modified.replace("</body>", STORYBOOK_OVERLAY_JS + CHAT_SECTION + STORYBOOK_TEMPLATE + "\n</body>", 1)
 APP_PAGE.write_text(modified, encoding="utf-8")
 
-st.iframe(str(APP_PAGE), height="stretch")
+st.iframe(str(APP_PAGE), height=2000)
 
 with st.form("chat_form", clear_on_submit=True):
     st.text_input("chat_msg_input", key="chat_msg_input")
@@ -409,11 +407,6 @@ with st.form("chat_form", clear_on_submit=True):
 messages_json = json.dumps(st.session_state.chat_messages, ensure_ascii=False)
 messages_b64 = base64.b64encode(messages_json.encode()).decode()
 st.markdown(f'<div id="chat_reply_data" style="display:none">{messages_b64}</div>',
-            unsafe_allow_html=True)
-
-storybook_raw = STORYBOOK_SRC.read_text(encoding="utf-8")
-storybook_b64 = base64.b64encode(storybook_raw.encode("utf-8")).decode()
-st.markdown(f'<div id="storybook-data" style="display:none">{storybook_b64}</div>',
             unsafe_allow_html=True)
 
 st.markdown("""
@@ -433,14 +426,6 @@ form[data-testid="stForm"] {
   height: 1px !important;
   opacity: 0 !important;
   overflow: hidden !important;
-}
-.stApp iframe {
-  position: fixed !important;
-  top: 0 !important; left: 0 !important;
-  width: 100% !important;
-  height: 100vh !important;
-  border: none !important;
-  z-index: 1 !important;
 }
 [data-testid="stSkeleton"]{display:none !important}
 .stSpinner{display:none !important}
