@@ -156,6 +156,50 @@ dialog{width:calc(100vw - 24px);max-height:90svh;padding:24px 20px}
 </style>
 </head>
 <body>
+<style>
+#chatToggle{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:8px;background:#000;color:#fff;border:1px solid #fff;border-radius:999px;padding:8px 16px 8px 8px;font:600 14px/1 var(--sans,Inter,Arial,sans-serif);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#chatToggle:hover{background:#c8102e}
+#chatToggle i{width:30px;height:30px;border-radius:50%;background:#c8102e;display:grid;place-items:center;font:normal 700 12px/1 Arial}
+#chatToggle:hover i{background:#000}
+@media (max-width:700px){#chatToggle{right:14px;bottom:14px;width:52px;height:52px;padding:0;justify-content:center;font-size:0;gap:0}#chatToggle i{width:46px;height:46px;font-size:15px}}
+section{scroll-margin-top:60px}
+</style>
+<button id="chatToggle" type="button"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i>Ask the Guide</button>
+<script>
+(function(){
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      var id=this.getAttribute('href').slice(1);
+      if(!id)return;
+      e.preventDefault();
+      var el=document.getElementById(id);
+      if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  });
+  var t=document.getElementById('chatToggle');
+  var sidebarHidden=false;
+  t.onclick=function(){
+    try{
+      var doc=window.parent.document;
+      var sidebar=doc.querySelector('[data-testid="stSidebar"]');
+      var main=doc.querySelector('[data-testid="stMainBlockContainer"]')||doc.querySelector('.block-container');
+      if(!sidebar)return;
+      if(!sidebarHidden){
+        sidebar.style.setProperty('transform','translateX(-100%)','important');
+        sidebar.style.setProperty('transition','transform 0.3s ease','important');
+        if(main){main.style.setProperty('margin-left','0','important');main.style.setProperty('transition','margin-left 0.3s ease','important');}
+        sidebarHidden=true;
+      }else{
+        sidebar.style.setProperty('transform','none','important');
+        sidebar.style.setProperty('transition','transform 0.3s ease','important');
+        if(main){main.style.setProperty('margin-left','','important');main.style.setProperty('transition','margin-left 0.3s ease','important');}
+        sidebarHidden=false;
+      }
+    }catch(e){}
+  };
+})();
+</script>
+
 <div id="nojs" style="background:#fff3c4;color:#000;padding:12px 16px;text-align:center;font:14px/1.5 sans-serif">This preview cannot run the page, so the opening, animations and booking will not work. Open the file in a computer browser such as Chrome.</div><script>document.getElementById('nojs').remove()</script>
 <div class="proto">Student campaign concept, not an official Royal Ballet and Opera site. Cinemas, times and prices are samples. No tickets are sold.</div>
 <nav><div class="wrap"><b>RBO Cinema at Christmas</b><a href="#find">Find a screening</a><a href="nutcracker-storybook.html#m">Storybook</a><a href="#story">The story</a><a href="#watch">Why the cinema</a><a href="#share">Share</a><a href="#help">Good to know</a></div></nav>
@@ -528,49 +572,6 @@ if(D&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  if(D.requestPermission)document.querySelectorAll('#intro [data-go]').forEach(b=>b.addEventListener('click',()=>D.requestPermission().then(s=>{if(s==='granted')listen()}).catch(()=>{})));
  else listen();
 }
-})();
-</script>
-<style>
-#chatToggle{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:8px;background:#000;color:#fff;border:1px solid #fff;border-radius:999px;padding:8px 16px 8px 8px;font:600 14px/1 var(--sans,Inter,Arial,sans-serif);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-#chatToggle:hover{background:#c8102e}
-#chatToggle i{width:30px;height:30px;border-radius:50%;background:#c8102e;display:grid;place-items:center;font:normal 700 12px/1 Arial}
-#chatToggle:hover i{background:#000}
-@media (max-width:700px){#chatToggle{right:14px;bottom:14px;width:52px;height:52px;padding:0;justify-content:center;font-size:0;gap:0}#chatToggle i{width:46px;height:46px;font-size:15px}}
-section{scroll-margin-top:60px}
-</style>
-<button id="chatToggle" type="button"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i>Ask the Guide</button>
-<script>
-(function(){
-  document.querySelectorAll('a[href^="#"]').forEach(function(a){
-    a.addEventListener('click',function(e){
-      var id=this.getAttribute('href').slice(1);
-      if(!id)return;
-      e.preventDefault();
-      var el=document.getElementById(id);
-      if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
-    });
-  });
-  var t=document.getElementById('chatToggle');
-  var sidebarHidden=false;
-  t.onclick=function(){
-    try{
-      var doc=window.parent.document;
-      var sidebar=doc.querySelector('[data-testid="stSidebar"]');
-      var main=doc.querySelector('[data-testid="stMainBlockContainer"]')||doc.querySelector('.block-container');
-      if(!sidebar)return;
-      if(!sidebarHidden){
-        sidebar.style.setProperty('transform','translateX(-100%)','important');
-        sidebar.style.setProperty('transition','transform 0.3s ease','important');
-        if(main){main.style.setProperty('margin-left','0','important');main.style.setProperty('transition','margin-left 0.3s ease','important');}
-        sidebarHidden=true;
-      }else{
-        sidebar.style.setProperty('transform','none','important');
-        sidebar.style.setProperty('transition','transform 0.3s ease','important');
-        if(main){main.style.setProperty('margin-left','','important');main.style.setProperty('transition','margin-left 0.3s ease','important');}
-        sidebarHidden=false;
-      }
-    }catch(e){}
-  };
 })();
 </script>
 </body>
