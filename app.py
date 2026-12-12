@@ -223,6 +223,14 @@ CHAT_SECTION = f"""
   const chatInput=document.getElementById('chatInput');
   const sendBtn=document.getElementById('chatSendBtn');
 
+  // Inject CSS into parent page to hide Streamlit chrome (bleach filters <style> in st.markdown)
+  try{{
+    var pdoc=window.parent.document;
+    var st=pdoc.createElement('style');
+    st.textContent='.stApp{{padding-top:0 !important;background:#000 !important}}.stApp > header,.stApp > footer,#MainMenu,[data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"],[data-testid="stSidebar"],[data-testid="collapsedControl"]{{display:none !important}}form[data-testid="stForm"]{{position:fixed !important;bottom:-9999px !important;left:-9999px !important;width:1px !important;height:1px !important;opacity:0 !important;overflow:hidden !important}}[data-testid="stSkeleton"]{{display:none !important}}.stSpinner{{display:none !important}}';
+    pdoc.head.appendChild(st);
+  }}catch(e){{}}
+
   var ctrl=document.querySelector('.ctrl');
   if(ctrl){{
     var toTopBtn=document.getElementById('toTopBtn');
@@ -427,28 +435,6 @@ messages_b64 = base64.b64encode(messages_json.encode()).decode()
 st.markdown(f'<div id="chat_reply_data" style="display:none">{messages_b64}</div>',
             unsafe_allow_html=True)
 
-st.markdown("""
-<style>
-.stApp{padding-top:0 !important;background:#000 !important}
-.stApp > header, .stApp > footer, #MainMenu,
-[data-testid="stHeader"], [data-testid="stToolbar"],
-[data-testid="stDecoration"], [data-testid="stSidebar"],
-[data-testid="collapsedControl"] {
-  display: none !important;
-}
-form[data-testid="stForm"] {
-  position: fixed !important;
-  bottom: -9999px !important;
-  left: -9999px !important;
-  width: 1px !important;
-  height: 1px !important;
-  opacity: 0 !important;
-  overflow: hidden !important;
-}
-[data-testid="stSkeleton"]{display:none !important}
-.stSpinner{display:none !important}
-</style>
-""", unsafe_allow_html=True)
 
 if submitted:
     user_msg = st.session_state.get("chat_msg_input", "").strip()
