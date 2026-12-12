@@ -117,8 +117,7 @@ def get_cinema_html():
     mobile = st.session_state.get("is_mobile", False)
     html_file = "nutcracker-cinema-mobile.html" if mobile else "nutcracker-cinema-desktop.html"
     content = (HTML_DIR / html_file).read_text(encoding="utf-8")
-    content = content.replace('href="nutcracker-storybook.html"', 'href="#" onclick="window.parent.location.href=window.parent.location.pathname+\'?view=storybook\';return false;"')
-    content = content.replace('href="nutcracker-storybook.html#m"', 'href="#" onclick="window.parent.location.href=window.parent.location.pathname+\'?view=storybook\';return false;"')
+
     return content
 
 

@@ -543,10 +543,17 @@ section{scroll-margin-top:60px}
 (function(){
   document.querySelectorAll('a[href^="#"]').forEach(function(a){
     a.addEventListener('click',function(e){
-      e.preventDefault();
       var id=this.getAttribute('href').slice(1);
+      if(!id)return;
+      e.preventDefault();
       var el=document.getElementById(id);
       if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  });
+  document.querySelectorAll('a[href*="nutcracker-storybook"]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      try{window.parent.location.href=window.parent.location.pathname+'?view=storybook';}catch(err){}
     });
   });
   var t=document.getElementById('chatToggle');
