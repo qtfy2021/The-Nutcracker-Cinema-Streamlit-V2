@@ -128,8 +128,7 @@ def get_storybook_html():
     return content
 
 
-query_params = st.experimental_get_query_params()
-current_view = query_params.get("view", ["cinema"])[0]
+current_view = st.query_params.get("view", "cinema")
 
 if current_view == "storybook":
     storybook_html = get_storybook_html()
