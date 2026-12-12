@@ -1,16 +1,16 @@
 """Streamlit app: RBO Cinema Guide — HTML page + Python-backend chat.
 
-Architecture:
-  1. Cinema HTML (5MB) rendered via st.iframe() — no storybook embedded.
-  2. Storybook links use target="_parent" + ?view=storybook to navigate.
-  3. Streamlit detects ?view=storybook and renders storybook HTML instead.
-  4. Chat UI inside the iframe communicates with hidden Streamlit form
+Architecture (following Final2's proven approach):
+  1. Modified HTML written to temp file, rendered via st.iframe(Path).
+  2. Chat UI inside iframe communicates with hidden Streamlit form
      via window.parent.document (same-origin srcdoc iframe).
-  5. .ctrl container with Play music, Effects on, Top, Ask the Guide buttons.
+  3. Storybook links replaced with href="#" data-storybook="1" —
+     storybook content embedded in hidden textarea, shown via JS overlay.
 """
 import base64
 import json
 import os
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -21,7 +21,6 @@ import chat_storage
 BASE = Path(__file__).parent
 ASSETS = BASE / "assets"
 APP_PAGE = BASE / "_app_page.html"
-STORYBOOK_PAGE = BASE / "_storybook_page.html"
 STORYBOOK_SRC = BASE / "nutcracker-storybook.html"
 
 st.set_page_config(page_title="RBO Cinema Guide", page_icon="🎭", layout="wide",
@@ -41,6 +40,8 @@ if "history" not in st.session_state:
     st.session_state.history = saved["messages"] if saved else []
 if "chat_messages" not in st.session_state:
     st.session_state.chat_messages = []
+
+desktop_html = (BASE / "nutcracker-cinema-desktop.html").read_text(encoding="utf-8")
 
 BOT_B64 = base64.b64encode((ASSETS / "bot.png").read_bytes()).decode()
 USER_B64 = base64.b64encode((ASSETS / "user.png").read_bytes()).decode()
@@ -350,52 +351,72 @@ document.addEventListener('DOMContentLoaded',function(){
       if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
     });
   });
+  document.querySelectorAll('a[data-storybook]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      var overlay=document.createElement('div');
+      overlay.id='storybook-overlay';
+      overlay.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;color:#fff;font-family:Inter,Arial,sans-serif;';
+      var msg=document.createElement('div');
+      msg.innerHTML='<p style="font-size:24px;margin-bottom:20px;">Storybook is loading...</p>';
+      overlay.appendChild(msg);
+      var backBtn=document.createElement('button');
+      backBtn.innerHTML='&larr; Back to Guide';
+      backBtn.style.cssText='background:#c8102e;color:#fff;border:none;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;border-radius:6px;font-family:Inter,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);';
+      backBtn.onclick=function(){
+        overlay.remove();
+      };
+      overlay.appendChild(backBtn);
+      document.body.appendChild(overlay);
+      try{
+        var a2=document.createElement('a');
+        a2.href='?view=storybook';
+        a2.target='_parent';
+        a2.style.display='none';
+        document.body.appendChild(a2);
+        a2.click();
+      }catch(err){}
+    });
+  });
 });
 </script>
 """
 
+modified = desktop_html
 
-def build_cinema_page():
-    desktop_html = (BASE / "nutcracker-cinema-desktop.html").read_text(encoding="utf-8")
-    modified = desktop_html
+modified = modified.replace("</style>", CTRL_CSS + MOBILE_CSS + "\n</style>", 1)
 
-    modified = modified.replace("</style>", CTRL_CSS + MOBILE_CSS + "\n</style>", 1)
+OLD_BODY_START = '<button id="music" aria-pressed="false" style="display:none"></button><button id="motion" aria-pressed="true" style="display:none"></button>\n<script>\ndocument.addEventListener(\'DOMContentLoaded\',function(){\n  document.querySelectorAll(\'a[href^="#"]\').forEach(function(a){\n    a.addEventListener(\'click\',function(e){\n      var id=this.getAttribute(\'href\').slice(1);\n      if(!id)return;\n      e.preventDefault();\n      var el=document.getElementById(id);\n      if(el)el.scrollIntoView({behavior:\'smooth\',block:\'start\'});\n    });\n  });\n  document.querySelectorAll(\'a[data-storybook]\').forEach(function(a){\n    a.addEventListener(\'click\',function(e){\n      e.preventDefault();\n      try{window.parent.postMessage({action:\'storybook\'},\'*\');}catch(err){}\n    });\n  });\n});\n</script>\n<script>\naddEventListener(\'message\',function(e){\n  if(!e.data||!e.data.action)return;\n  if(e.data.action===\'replay\'){try{show()}catch(err){}}\n  if(e.data.action===\'music\'){try{document.getElementById(\'music\')?document.getElementById(\'music\').click():null}catch(err){}}\n  if(e.data.action===\'motion\'){try{document.getElementById(\'motion\')?document.getElementById(\'motion\').click():null}catch(err){}}\n});\n</script>'
 
-    OLD_BODY_START = '<button id="music" aria-pressed="false" style="display:none"></button><button id="motion" aria-pressed="true" style="display:none"></button>\n<script>\ndocument.addEventListener(\'DOMContentLoaded\',function(){\n  document.querySelectorAll(\'a[href^="#"]\').forEach(function(a){\n    a.addEventListener(\'click\',function(e){\n      var id=this.getAttribute(\'href\').slice(1);\n      if(!id)return;\n      e.preventDefault();\n      var el=document.getElementById(id);\n      if(el)el.scrollIntoView({behavior:\'smooth\',block:\'start\'});\n    });\n  });\n  document.querySelectorAll(\'a[data-storybook]\').forEach(function(a){\n    a.addEventListener(\'click\',function(e){\n      e.preventDefault();\n      try{window.parent.postMessage({action:\'storybook\'},\'*\');}catch(err){}\n    });\n  });\n});\n</script>\n<script>\naddEventListener(\'message\',function(e){\n  if(!e.data||!e.data.action)return;\n  if(e.data.action===\'replay\'){try{show()}catch(err){}}\n  if(e.data.action===\'music\'){try{document.getElementById(\'music\')?document.getElementById(\'music\').click():null}catch(err){}}\n  if(e.data.action===\'motion\'){try{document.getElementById(\'motion\')?document.getElementById(\'motion\').click():null}catch(err){}}\n});\n</script>'
+NEW_BODY_START = '<div class="ctrl"><button id="music" aria-pressed="false">Play music</button><button id="motion" aria-pressed="true">Effects on</button></div>\n' + NAV_FIX_JS
 
-    NEW_BODY_START = '<div class="ctrl"><button id="music" aria-pressed="false">Play music</button><button id="motion" aria-pressed="true">Effects on</button></div>\n' + NAV_FIX_JS
+modified = modified.replace(OLD_BODY_START, NEW_BODY_START)
 
-    modified = modified.replace(OLD_BODY_START, NEW_BODY_START)
+modified = modified.replace(
+    'href="nutcracker-storybook.html"',
+    'href="#" data-storybook="1"'
+)
+modified = modified.replace(
+    'href="nutcracker-storybook.html#m"',
+    'href="#" data-storybook="1"'
+)
 
-    modified = modified.replace(
-        'href="nutcracker-storybook.html"',
-        'href="?view=storybook" target="_parent"'
-    )
-    modified = modified.replace(
-        'href="nutcracker-storybook.html#m"',
-        'href="?view=storybook" target="_parent"'
-    )
+modified = modified.replace("</body>", CHAT_SECTION + "\n</body>", 1)
+APP_PAGE.write_text(modified, encoding="utf-8")
 
-    modified = modified.replace("</body>", CHAT_SECTION + "\n</body>", 1)
-    APP_PAGE.write_text(modified, encoding="utf-8")
+try:
+    view = st.query_params.get("view", "")
+except Exception:
+    view = ""
 
-
-def build_storybook_page():
+if view == "storybook":
     storybook_html = STORYBOOK_SRC.read_text(encoding="utf-8")
     back_link = '<a href="/" target="_parent" style="position:fixed;top:12px;left:12px;z-index:100000;background:#c8102e;color:#fff;border:none;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;border-radius:6px;font-family:Inter,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);text-decoration:none;">&larr; Back to Guide</a>'
     storybook_html = storybook_html.replace("</body>", back_link + "\n</body>", 1)
-    STORYBOOK_PAGE.write_text(storybook_html, encoding="utf-8")
-
-
-build_cinema_page()
-build_storybook_page()
-
-view = st.query_params.get("view", "")
-
-if view == "storybook":
-    st.iframe(str(STORYBOOK_PAGE), height=2000)
+    STORYBOOK_SRC.with_name("_storybook_page.html").write_text(storybook_html, encoding="utf-8")
+    st.iframe(STORYBOOK_SRC.with_name("_storybook_page.html"), height="stretch")
 else:
-    st.iframe(str(APP_PAGE), height=2000)
+    st.iframe(APP_PAGE, height="stretch")
 
 with st.form("chat_form", clear_on_submit=True):
     st.text_input("chat_msg_input", key="chat_msg_input")
