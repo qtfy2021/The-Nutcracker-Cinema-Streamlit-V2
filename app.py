@@ -412,6 +412,13 @@ modified = modified.replace(
 modified = modified.replace("</body>", CHAT_SECTION + "\n</body>", 1)
 APP_PAGE.write_text(modified, encoding="utf-8")
 
+HIDE_CSS = 'form[data-testid="stForm"]{position:fixed!important;bottom:-9999px!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important}.stApp>header,.stApp>footer,#MainMenu,[data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"],[data-testid="stSidebar"],[data-testid="collapsedControl"]{display:none!important}.stApp{padding-top:0!important;background:#000!important}[data-testid="stSkeleton"]{display:none!important}.stSpinner{display:none!important}'
+
+st.components.v1.html(
+    '<script>try{var p=window.parent.document;var s=p.createElement("style");s.textContent="' + HIDE_CSS + '";p.head.appendChild(s);}catch(e){}</script>',
+    height=1
+)
+
 try:
     view = st.query_params.get("view", "")
 except Exception:
