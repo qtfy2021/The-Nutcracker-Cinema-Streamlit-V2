@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.querySelectorAll('a[data-storybook]').forEach(function(a){
     a.addEventListener('click',function(e){
       e.preventDefault();
-      try{window.parent.location.href='?view=storybook';}catch(err){}
+      try{window.parent.postMessage({action:'storybook'},'*');}catch(err){}
     });
   });
 });

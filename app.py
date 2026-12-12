@@ -181,25 +181,73 @@ else:
     cinema_html = get_cinema_html()
     html(cinema_html, height=1400, scrolling=True)
 
-    st.markdown(
-        '<div id="floatingControls">'
-        '<button onclick="document.querySelectorAll(\'iframe\').forEach(function(f){try{f.contentWindow.postMessage({action:\'replay\'},\'*\')}catch(e){}})">Replay intro</button>'
-        '<button onclick="document.querySelectorAll(\'iframe\').forEach(function(f){try{f.contentWindow.postMessage({action:\'music\'},\'*\')}catch(e){}})">Play music</button>'
-        '<button onclick="document.querySelectorAll(\'iframe\').forEach(function(f){try{f.contentWindow.postMessage({action:\'motion\'},\'*\')}catch(e){}})">Effects on</button>'
-        '<button id="chatToggle" onclick="'
-        "var s=document.querySelector('[data-testid=stSidebar]');"
-        "var m=document.querySelector('[data-testid=stMainBlockContainer]')||document.querySelector('.block-container');"
-        "if(!s)return;"
-        "if(s.style.transform==='translateX(-100%)'){"
-        "s.style.setProperty('transform','none','important');"
-        "s.style.setProperty('transition','transform 0.3s ease','important');"
-        "if(m){m.style.setProperty('margin-left','','important');m.style.setProperty('transition','margin-left 0.3s ease','important');}"
-        "}else{"
-        "s.style.setProperty('transform','translateX(-100%)','important');"
-        "s.style.setProperty('transition','transform 0.3s ease','important');"
-        "if(m){m.style.setProperty('margin-left','0','important');m.style.setProperty('transition','margin-left 0.3s ease','important');}"
-        '}">'
-        '<i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i>Ask the Guide</button>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
+    html("""
+    <script>
+    (function(){
+      var pdoc=window.parent.document;
+      if(pdoc.getElementById('floatingControls'))return;
+
+      var container=pdoc.createElement('div');
+      container.id='floatingControls';
+      container.style.cssText='position:fixed;right:18px;bottom:60px;z-index:9999;display:flex;gap:8px;align-items:center';
+
+      function addBtn(text,onclick){
+        var b=pdoc.createElement('button');
+        b.textContent=text;
+        b.onclick=onclick;
+        container.appendChild(b);
+        return b;
+      }
+
+      addBtn('Replay intro',function(){
+        pdoc.querySelectorAll('iframe').forEach(function(f){
+          try{f.contentWindow.postMessage({action:'replay'},'*')}catch(e){}
+        });
+      });
+      addBtn('Play music',function(){
+        pdoc.querySelectorAll('iframe').forEach(function(f){
+          try{f.contentWindow.postMessage({action:'music'},'*')}catch(e){}
+        });
+      });
+      addBtn('Effects on',function(){
+        pdoc.querySelectorAll('iframe').forEach(function(f){
+          try{f.contentWindow.postMessage({action:'motion'},'*')}catch(e){}
+        });
+      });
+
+      var chatBtn=pdoc.createElement('button');
+      chatBtn.id='chatToggle';
+      chatBtn.style.cssText='border-radius:999px;padding:8px 16px 8px 8px;display:flex;align-items:center;gap:8px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);font:600 13px/1 Inter,Arial,sans-serif';
+      chatBtn.innerHTML='<i style="width:30px;height:30px;border-radius:50%;background:#c8102e;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i>Ask the Guide';
+      var sidebarHidden=false;
+      chatBtn.onclick=function(){
+        try{
+          var s=pdoc.querySelector('[data-testid="stSidebar"]');
+          var m=pdoc.querySelector('[data-testid="stMainBlockContainer"]')||pdoc.querySelector('.block-container');
+          if(!s)return;
+          if(!sidebarHidden){
+            s.style.setProperty('transform','translateX(-100%)','important');
+            s.style.setProperty('transition','transform 0.3s ease','important');
+            if(m){m.style.setProperty('margin-left','0','important');m.style.setProperty('transition','margin-left 0.3s ease','important');}
+            sidebarHidden=true;
+          }else{
+            s.style.setProperty('transform','none','important');
+            s.style.setProperty('transition','transform 0.3s ease','important');
+            if(m){m.style.setProperty('margin-left','','important');m.style.setProperty('transition','margin-left 0.3s ease','important');}
+            sidebarHidden=false;
+          }
+        }catch(e){}
+      };
+      container.appendChild(chatBtn);
+
+      pdoc.body.appendChild(container);
+
+      window.addEventListener('message',function(e){
+        if(!e.data||!e.data.action)return;
+        if(e.data.action==='storybook'){
+          try{window.parent.location.href='?view=storybook';}catch(err){}
+        }
+      });
+    })();
+    </script>
+    """, height=0)
